@@ -113,7 +113,7 @@ enum class BillingFeedback {
  * Reactive UI state emitted by [BillingManager].
  */
 data class ProState(
-    val tier: SubscriptionTier = SubscriptionTier.FREE,
+    val tier: SubscriptionTier = SubscriptionTier.PRO,
     val plusFormattedPrice: String = ProEntitlement.FALLBACK_PLUS_PRICE_LABEL,
     val proFormattedPrice: String = ProEntitlement.FALLBACK_PRO_PRICE_LABEL,
     val isPlusProductLoaded: Boolean = false,
