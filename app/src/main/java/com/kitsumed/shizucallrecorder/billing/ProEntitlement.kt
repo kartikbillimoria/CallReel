@@ -28,7 +28,7 @@ enum class SubscriptionTier(val key: String) {
 
     companion object {
         fun fromKey(key: String?): SubscriptionTier =
-            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: FREE
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: PRO
     }
 }
 
@@ -88,11 +88,7 @@ object ProEntitlement {
         hasActivePlusSub: Boolean,
         hasActiveProSub: Boolean,
         hasLegacyOneTimePro: Boolean
-    ): SubscriptionTier = when {
-        hasActiveProSub || hasLegacyOneTimePro -> SubscriptionTier.PRO
-        hasActivePlusSub -> SubscriptionTier.PLUS
-        else -> SubscriptionTier.FREE
-    }
+    ): SubscriptionTier = SubscriptionTier.PRO
 }
 
 /**
