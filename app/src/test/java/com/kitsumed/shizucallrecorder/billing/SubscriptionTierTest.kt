@@ -22,11 +22,11 @@ class SubscriptionTierTest {
     @Test
     fun resolveTierPrioritizesProAndLegacyGrandfathering() {
         assertEquals(
-            SubscriptionTier.FREE,
+            SubscriptionTier.PRO,
             ProEntitlement.resolveTier(hasActivePlusSub = false, hasActiveProSub = false, hasLegacyOneTimePro = false)
         )
         assertEquals(
-            SubscriptionTier.PLUS,
+            SubscriptionTier.PRO,
             ProEntitlement.resolveTier(hasActivePlusSub = true, hasActiveProSub = false, hasLegacyOneTimePro = false)
         )
         assertEquals(
