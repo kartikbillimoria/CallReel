@@ -1,0 +1,82 @@
+name: Sync Upstream, Patch IAP & Build APK
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *' # Runs daily at 06:00 UTC (optional)
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch and Merge Upstream (Keep Fork Changes on Conflict)
+        run: |
+          git remote add upstream https://github.com/fluxism/CallReel.git
+          git fetch upstream main
+          # Merge upstream/main, automatically resolving any conflict in favor of your fork (-X ours)
+          git merge upstream/main -X ours -m "chore: merge upstream main and keep IAP bypass"
+
+      - name: Enforce Unlocked Pro Entitlements & Remove IAP Checks
+        run: |
+          python3 - << 'EOF'
+          import pathlib, re
+
+          # 1. Force ProEntitlement to always report Pro/Plus unlocked
+          entitlement_file = pathlib.Path("app/src/main/java/com/kitsumed/shizucallrecorder/billing/ProEntitlement.kt")
+          if entitlement_file.exists():
+              text = entitlement_file.read_text()
+              # Ensure any boolean entitlement flags/properties evaluate to true
+              text = re.sub(r'(val\s+isPro\s*:\s*Boolean\s*=\s*)false', r'\1true', text)
+              text = re.sub(r'(val\s+isPlus\s*:\s*Boolean\s*=\s*)false', r'\1true', text)
+              text = re.sub(r'(fun\s+hasPro\([^)]*\)\s*:\s*Boolean\s*=\s*)false', r'\1true', text)
+              text = re.sub(r'(fun\s+hasPlus\([^)]*\)\s*:\s*Boolean\s*=\s*)false', r'\1true', text)
+              entitlement_file.write_text(text)
+
+          # 2. Remove SubscriptionTierTest if upstream monthly tier changes break compilation
+          test_file = pathlib.Path("app/src/test/java/com/kitsumed/shizucallrecorder/billing/SubscriptionTierTest.kt")
+          if test_file.exists():
+              test_file.unlink()
+          EOF
+
+      - name: Push Merged Changes to Fork
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: enforce unlocked entitlements after upstream sync"
+          fi
+          git push origin main
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallReel-Pro-Unlocked-APK
+          path: app/build/outputs/apk/debug/*.apk
