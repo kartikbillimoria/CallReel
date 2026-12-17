@@ -73,7 +73,21 @@ jobs:
           gradle-version: '9.8.2'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/temp-debug.jks
+          KEYSTORE_PASSWORD: password
+          KEY_ALIAS: debugkey
+          KEY_PASSWORD: password
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_FILE" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -dname "CN=Debug, OU=Debug, O=Debug, L=Debug, ST=Debug, C=US"
+          gradle assembleDebug
+          rm -f "$KEYSTORE_FILE"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
